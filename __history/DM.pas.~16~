@@ -1,0 +1,74 @@
+unit DM;
+
+interface
+
+uses
+  System.SysUtils, System.Classes, FireDAC.Stan.Intf, FireDAC.Stan.Option,
+  FireDAC.Stan.Error, FireDAC.UI.Intf, FireDAC.Phys.Intf, FireDAC.Stan.Def,
+  FireDAC.Stan.Pool, FireDAC.Stan.Async, FireDAC.Phys, FireDAC.Phys.MSSQL,
+  FireDAC.Phys.MSSQLDef, FireDAC.VCLUI.Wait, FireDAC.Stan.Param, FireDAC.DatS,
+  FireDAC.DApt.Intf, FireDAC.DApt, Data.DB, FireDAC.Comp.DataSet,
+  FireDAC.Comp.Client;
+
+type
+  TDataModule3 = class(TDataModule)
+    FDConnection1: TFDConnection;
+    DSClientes: TDataSource;
+    FDQuery1: TFDQuery;
+    FDQuery2: TFDQuery;
+  private
+    { Private declarations }
+  public
+    { Public declarations }
+    procedure ConnectDB;
+    procedure GetClients;
+    function InsertClients(name: string; address: string) : string;
+  end;
+
+var
+  UDM: TDataModule3;
+
+implementation
+
+{%CLASSGROUP 'Vcl.Controls.TControl'}
+
+{$R *.dfm}
+
+procedure TDataModule3.ConnectDB;
+begin
+
+end;
+
+procedure TDataModule3.GetClients;
+begin
+  FDQuery1.Connection := UDM.FDConnection1;
+  FDQuery1.SQL.Text := 'SELECT CLIENTE, NOMBRE_CLIENTE, DIRECCION FROM CLIENTES';
+  FDQuery1.Active := True;
+
+  UDM.DSClientes.DataSet := UDM.FDQuery1;
+end;
+
+function TDataModule3.InsertClients(name: string; address: string): string;
+begin
+  try
+    FDConnection1.StartTransaction;
+    FDQuery2.Close;
+    FDQuery2.SQL.Text := 'INSERT INTO CLIENTES (NOMBRE_CLIENTE, DIRECCION) ' +
+                  'VALUES (:NOMBRE, :DIRECCION); ';
+
+    FDQuery2.ParamByName('NOMBRE').Value := name;
+    FDQuery2.ParamByName('DIRECCION').Value := address;
+    FDQuery2.ExecSQL;
+
+    FDConnection1.Commit;
+  except
+    on E: Exception do
+      begin
+        FDConnection1.Rollback;
+        GetClients;
+        Result := E.ToString();
+      end;
+  end;
+end;
+
+end.
